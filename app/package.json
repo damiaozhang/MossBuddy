@@ -1,0 +1,30 @@
+{
+  "name": "moss-buddy",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/app/src/main/index.mjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run build && electron .",
+    "build": "tsc -p tsconfig.json && node scripts/assets.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/app/tests/*.test.mjs",
+    "test:pack": "npm run build && node scripts/require-pack.mjs && node --test dist/app/tests/*.test.mjs",
+    "smoke": "npm run build && electron . --smoke --desk-ui --preview",
+    "pack:win": "npm run build && node scripts/package-win.mjs",
+    "check:public": "node scripts/check-public.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/ws": "8.18.2",
+    "electron": "45.8.2",
+    "typescript": "7.1.2"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "license": "GPL-3.0-only"
+}

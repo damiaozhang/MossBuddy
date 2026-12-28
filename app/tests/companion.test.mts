@@ -1,0 +1,205 @@
+import {hasPack} from '../src/data/local.mjs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+const packTest=hasPack?test:test.skip
+import {LiveSession,validCommand} from '../src/main/protocol.mjs'
+import {CallHistory} from '../src/main/memory.mjs'
+import {layouts} from '../src/window-logic.js'
+import {lookup,validBoard,liveChoice} from '../src/main/hex-tools.mjs'
+import {byName} from '../src/data/augments.mjs'
+import type {ScreenMode,VoiceEvent} from '../src/voice.js'
+import {attached,media} from './voice-fixture.mjs'
+
+const ids=(hasPack?['深红钴蓝闪光','升级：耀光','单曲红人'].map(name=>byName.get(name)!.id):[])
+const board={hero:81,ids}
+const frame={type:'frame' as const,id:1,key:true,ms:125,bytes:new Uint8Array([1,2,3])}
+function open(mode?:ScreenMode,codec='vp8',history?:CallHistory){
+  const events:VoiceEvent[]=[],sent:any[]=[]
+  const call=new LiveSession(1,1,{show:e=>events.push(e),send:p=>sent.push(p),dispose(){}},'测试','',false,mode,history)
+  call.prepare()
+  call.connecting()
+  call.opened()
+  call.receive('session_attached',attached)
+  call.receive('session.updated',{error:'',reply_language:'zh',tools:['lookup_hextech']})
+  call.receive('media.configured',{...media,video:{stream:{codec,fps:6,max_long_side:960,keyframe_interval_ms:2000,bitrate_kbps:1000}}})
+  return {call,events,sent,packets:(action:string)=>sent.filter(p=>p.action===action)}
+}
+
+packTest('Screen packets require consent, negotiated VP8 and a keyframe, audio stays tagged after stopping video',t=>{
+  const {call,events,sent,packets}=open('ask')
+  t.after(()=>call.finish(''))
+  assert.deepEqual(sent.map(s=>s.action),['attach_session','session.update','media.mode','media.configure','mic_state'])
+  assert.ok(events.some(e=>e.type==='features'&&e.tools&&e.video?.codec==='vp8'))
+  assert.equal(call.video({...frame,key:false},false),false)
+  assert.equal(call.video(frame,false),true)
+  assert.deepEqual(packets('video.state'),[{action:'video.state',enabled:true,source:'screen',audio:false}])
+  const buf=sent.at(-1)
+  assert.equal(buf[0],6)
+  assert.equal(new DataView(buf.buffer).getBigUint64(1,true),2000n)
+  assert.deepEqual([...buf.slice(9)],[1,1,2,3])
+  assert.equal(call.video({...frame,ms:350,key:false},true),false)
+  assert.equal(call.video({...frame,ms:550,key:false},false),false)
+  assert.equal(call.video({...frame,ms:750},false),true)
+  call.control({type:'board',id:1,quick:true,...board})
+  assert.equal(packets('response.create').length,0)
+  assert.match(packets('session.thinking.append')[0].content,/伊泽瑞尔.*耀光/)
+  call.unshare()
+  assert.equal(packets('video.state').at(-1).enabled,false)
+  assert.equal(call.video({...frame,ms:950},false),false)
+  call.control({type:'mic',pcm:new Uint8Array(640).fill(5),id:1})
+  assert.equal(sent.at(-1)[0],0)
+  assert.equal(sent.at(-1).length,641)
+  assert.equal(sent.at(-1)[1],5)
+  call.close()
+  assert.equal(packets('video.state').length,2)
+})
+packTest('No screen without consent or when negotiation fails. Ignore late frames after end.',()=>{
+  for(const mode of [undefined,'auto'] as const){
+    const {call,packets}=open(mode,mode?'':'vp8')
+    try{
+      assert.equal(call.video(frame,false),false)
+      call.control({type:'board',id:1,...board,quick:false})
+      assert.equal(packets('response.create').length,0)
+      assert.equal(packets('video.state').length,0)
+    }finally{call.finish('')}
+    assert.equal(call.video(frame,false),false)
+  }
+})
+packTest('Fresh combinations trigger one scoped explanation. Reroll cancels only the outstanding guide.',t=>{
+  const {call,events,packets}=open('auto')
+  t.after(()=>call.finish(''))
+  assert.ok(call.video(frame,false))
+  const combo={type:'board' as const,id:1,...board,quick:true}
+  call.control(combo)
+  call.control(combo)
+  const req=packets('response.create')[0]
+  assert.equal(packets('response.create').length,1)
+  assert.ok(events.some(e=>e.type==='knowledge'&&e.kind==='advice'&&e.slot===1))
+  call.receive('response.created',{run_id:'old',client_event_id:req.event_id})
+  call.control({...combo,ids:[]})
+  call.control({...combo,ids:[...ids].reverse()})
+  assert.deepEqual(packets('response.cancel'),[{action:'response.cancel',event_id:req.event_id}])
+  assert.equal(packets('response.create').length,2)
+  call.close()
+  assert.equal(packets('video.state').at(-1).enabled,false)
+  assert.equal(call.video({...frame,ms:700},false),false)
+})
+packTest('Local data supports Chinese card queries, aliases and 101 comparison without echoing raw arguments',()=>{
+  const data=JSON.parse(lookup('{}',board).output)
+  assert.equal(data.英雄,'伊泽瑞尔')
+  assert.match(data.比较,/中间的升级：耀光/)
+  assert.ok(data.强化.every((c:any)=>c.效果&&c.单英雄.样本>=1000))
+  const effect=lookup('{"names":["虚幻武器"]}',{hero:0,ids:[]})
+  assert.match(effect.output,/攻击特效/)
+  const alias=lookup('{"names":["虚幻武器"],"hero":"Ezreal"}',{hero:0,ids:[]})
+  assert.match(alias.output,/伊泽瑞尔/)
+  for(const malformed of ['null','[]','{"path":"private"}','{"names":["private"]}','{"hero":42}','{}']){
+    const r=lookup(malformed,{hero:0,ids:[]})
+    assert.ok(!r.ok)
+    assert.doesNotMatch(r.output,/private/)
+  }
+  assert.ok(!validBoard(81,[1,1,1])&&!validBoard(999991,ids))
+  assert.ok(!validCommand({...frame,bytes:new Uint8Array(1048576)})&&!validCommand({...frame,url:'private'}))
+  assert.ok(!validCommand({type:'prepare',consent:true,minutes:1,screen:true}))
+})
+packTest('Tool results are idempotent, scoped to one session and continued only after a matching acknowledgement',async t=>{
+  const {call,packets}=open()
+  t.after(()=>call.finish(''))
+  const d={name:'lookup_hextech',type:'function_call',call_id:'t',arguments:'{"names":["虚幻武器"]}'}
+  call.receive('response.function_call_arguments.done',d)
+  call.receive('response.done',{response:{output:[d]}})
+  await Promise.resolve()
+  assert.equal(packets('conversation.item.create').length,1)
+  assert.match(packets('conversation.item.create')[0].item.output,/攻击特效/)
+  const confirm=(call_id:string)=>call.receive('conversation.item.created',{item:{type:'function_call_output',call_id}})
+  confirm('other')
+  assert.equal(packets('response.create').length,0)
+  confirm('t');confirm('t')
+  assert.deepEqual(packets('response.create'),[{action:'response.create',response:{call_ids:['t']}}])
+  call.receive('response.function_call_arguments.done',{...d,call_id:'late'})
+  call.close()
+  await Promise.resolve()
+  assert.equal(packets('conversation.item.create').length,1)
+})
+
+packTest('Voice-only to window to display keeps one connection and requires fresh keyframes',t=>{
+  const {call,packets}=open()
+  t.after(()=>call.finish(''))
+  assert.equal(call.video(frame,false),false)
+  assert.ok(call.share('auto')&&call.video(frame,false))
+  call.control({type:'board',id:1,...board,quick:true})
+  call.unshare()
+  assert.ok(call.share('auto'))
+  assert.equal(call.video({...frame,key:false,ms:440},false),false)
+  assert.equal(call.video(frame,false),false)
+  assert.ok(call.video({...frame,ms:630},false))
+  call.control({type:'board',id:1,...board,quick:true})
+  assert.deepEqual(packets('video.state').map(v=>v.enabled),[true,false,true])
+  assert.equal(packets('response.create').length,2)
+  assert.equal(packets('attach_session').length,1)
+  assert.ok(validCommand({type:'share',id:1,screen:'ask'}))
+  assert.ok(!validCommand({type:'share',id:1,screen:'guess'}))
+  assert.ok(!validCommand({type:'prepare',consent:true,minutes:1,remember:'true'}))
+})
+packTest('Speech defers only the latest verified choice and never revives a removed one',t=>{
+  const {call,packets,events}=open('auto')
+  t.after(()=>call.finish(''))
+  assert.ok(call.video(frame,false))
+  const cmd={type:'board' as const,id:1,...board,quick:true}
+  call.receive('input.speech.started',{})
+  call.control(cmd)
+  call.control({...cmd,ids:[]})
+  call.receive('input.speech.stopped',{})
+  assert.equal(packets('response.create').length,0)
+  call.receive('input.speech.started',{})
+  call.control(cmd)
+  call.control({...cmd,ids:[ids[1],ids[0],ids[2]]})
+  call.receive('input.speech.stopped',{})
+  assert.equal(packets('response.create').length,1)
+  assert.ok(events.some(e=>e.type==='knowledge'&&e.choice===0))
+  call.control({...cmd,ids:[]})
+  call.receive('input.speech.started',{})
+  call.control(cmd)
+  call.unshare()
+  call.receive('input.speech.stopped',{})
+  assert.equal(packets('response.create').length,1)
+})
+packTest('Context uses revised final turns only and previous offers stay historical',t=>{
+  const memory=new CallHistory()
+  const one=open('auto','vp8',memory)
+  one.call.receive('input.transcript.updated',{turn:'t',text:'partial'})
+  one.call.receive('input.transcript.done',{turn:'t',text:'first'})
+  one.call.receive('input.transcript.revised',{turn:'t',text:'revised'})
+  one.call.receive('output.transcript.done',{run_id:'r',text:'aborted'})
+  one.call.receive('response.interrupted',{run_id:'r'})
+  one.call.receive('output.transcript.done',{run_id:'r2',text:'answer'})
+  one.call.video(frame,false)
+  one.call.control({type:'board',id:1,...board,quick:true})
+  one.call.finish('')
+  const two=open(undefined,'vp8',memory)
+  t.after(()=>two.call.finish(''))
+  assert.deepEqual(two.packets('conversation.item.create').map(p=>p.item.content),['revised','answer'])
+  assert.match(two.packets('session.thinking.append')[0].content,/未确认选择.*伊泽瑞尔/)
+  assert.equal(two.packets('response.create').length,0)
+  assert.equal(two.packets('video.state').length,0)
+  for(let i=0;i<55;i++)memory.write(2,'user',String(i),'x'.repeat(500))
+  assert.equal(memory.size,41)
+  const restored=open(undefined,'vp8',memory)
+  t.after(()=>restored.call.finish(''))
+  assert.equal(restored.packets('conversation.item.create').length,12)
+  const history=restored.packets('session.thinking.append')
+  assert.equal(history.length,3)
+  assert.ok(history.every(m=>m.content.length<=2000))
+  memory.clear()
+  assert.equal(memory.size,0)
+})
+test('Centered 16:9 layouts on taller, wide and undersized displays',()=>{
+  assert.deepEqual(layouts(1920,1200)[0],{x:0,y:60,w:1920,h:1080})
+  assert.deepEqual(layouts(2560,1080)[0],{x:320,y:0,w:1920,h:1080})
+  assert.equal(layouts(600,340).length,0)
+})
+packTest('Replay choice requires a complete board and optional hero data',()=>{
+  assert.equal(liveChoice(board)?.slot,1)
+  assert.equal(liveChoice({hero:0,ids})?.specific,false)
+  assert.equal(liveChoice({hero:81,ids:[]}),undefined)
+})

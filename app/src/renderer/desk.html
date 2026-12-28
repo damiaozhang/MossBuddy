@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark light">
+<title>MossBuddy</title>
+<link rel="stylesheet" href="desk.css">
+<script type="module" src="desk.js"></script>
+</head>
+<body data-desk data-state="idle">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8.5 21h7M12 17v4"/></symbol>
+<symbol id="window" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4.2l2.2 2.6H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6.4C9.6 4.8 6.6 4.4 3 5v13.2c3.6-.6 6.6-.2 9 1.4 2.4-1.6 5.4-2 9-1.400V5c-3.6-.6-6.6-.2-9 1.400Zm0 0v13.2"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+<symbol id="cutIcon" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></symbol>
+<symbol id="settingsIcon" viewBox="0 0 24 24"><path d="M3 7.500h6m5 0h7M3 16.500h9m5 0h4"/><circle cx="11.5" cy="7.5" r="2.5"/><circle cx="14.5" cy="16.5" r="2.5"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M8 16 16.5 7.500M9.5 7.500h7v7"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+</svg>
+<header><div class="brand"><i class="orb"></i>MossBuddy</div>
+<button id="access" type="button"><span class="dot"></span><span id="accessText">正在检查</span></button>
+<nav><button id="files" class="quiet"><svg><use href="#folder"/></svg><span>通话记录</span></button><button id="settings" class="quiet"><svg><use href="#settingsIcon"/></svg><span>设置</span></button></nav></header>
+<main>
+<section class="stage">
+<div class="viewport">
+<div id="welcome">
+<i class="orb big" id="orb"></i>
+<h2 id="headline">想让 MOSS 看哪里？</h2>
+<p id="hint">预览仅在本机。通话会向 MOSS 发送画面和声音。</p>
+<div class="pick" id="pickRow"><button id="screen"><svg><use href="#monitor"/></svg>整个屏幕</button><button id="one"><svg><use href="#window"/></svg>单个窗口</button></div>
+<div class="pick" id="connectRow" hidden><button class="primary" id="connect" type="button">填写 API Key</button><button type="button" class="ghost" data-link="official">前往官网<svg><use href="#out"/></svg></button></div>
+<button class="text" id="previewOnly" type="button" hidden>先不连接，只预览画面</button>
+</div>
+<div id="callSource" hidden><video autoplay muted playsinline id="callPreview"></video><span id="shareState"></span><div id="sourceBar"><span id="sourceInfo"></span><button id="callPick">切换画面</button><button id="stopShare">停止共享</button></div></div>
+</div>
+<div class="statusbar"><span id="videoState"><i></i><b>画面 关</b></span><span id="micState"><i></i><b>麦克风 关</b></span><span id="cloudState"><i></i><b>云端 关</b></span><span id="recordState"><i></i><b>录制 关</b></span></div>
+</section>
+<section class="captions">
+<div class="section-title"><h1>对话</h1><span id="noteState"></span></div>
+<div id="lines" aria-live="polite"></div>
+<div id="empty"><strong>等待通话</strong><p>接通后可以这样说</p><ul><li>看得到这段回放吗？</li><li>让二追三是什么意思？</li><li>复盘一下刚才那波</li></ul></div>
+<button id="bookBtn"><svg><use href="#book"/></svg><span>本地资料<small id="lookup">游戏术语 · 复盘</small></span><svg><use href="#chevron"/></svg></button>
+</section>
+</main>
+<footer>
+<div id="summary"><span id="message" role="status"></span><span id="saveStatus" hidden></span><button id="recordToggle" hidden><span id="recordLabel">开始录制</span></button></div>
+<div class="controls"><div class="info"><i class="orb" id="miniOrb"></i><div><strong id="phase">看屏通话</strong><span id="clock">未开始</span></div></div>
+<div id="options"><label title="录制共享画面、你的麦克风和 MOSS 的声音，不录游戏或系统音效"><input id="capture" type="checkbox" role="switch" data-bind="capture">录制</label><label title="把双方对话保存成文字"><input id="keepText" type="checkbox" role="switch" data-bind="keepText">保存文字</label>
+<select id="limit" data-bind="minutes" aria-label="单次通话上限"><option value="1">1 分钟</option><option value="5">5 分钟</option><option value="25">25 分钟</option><option value="60">60 分钟</option></select></div>
+<button class="primary" id="begin" disabled><span id="action">开始通话</span></button>
+<div id="during" hidden><button id="mute"><svg><use href="#mic"/></svg><span>静音</span></button><button id="cut"><svg><use href="#cutIcon"/></svg><span>打断</span></button><button id="pause"><svg><use href="#pauseIcon"/></svg><span>暂停</span></button><button id="hang"><span>挂断</span></button></div>
+</div>
+</footer>
+<dialog id="picker"><div class="top"><h2 id="sourceTitle">选择画面</h2><button class="icon" data-close aria-label="取消"><svg><use href="#close"/></svg></button></div><div class="row"><div class="seg buttons"><button id="pickScreen">整个屏幕</button><button id="pickWindow">单个窗口</button></div><button id="refresh" class="quiet">刷新</button></div><p id="sourceHint"></p><div id="sources"></div></dialog>
+<dialog id="library"><div class="top"><h2>本地资料</h2><button class="icon" data-close aria-label="关闭"><svg><use href="#close"/></svg></button></div><input id="search" type="search" placeholder="搜本地术语，例如让二追三、控线" aria-label="搜索本地资料"><div id="matches"></div><details><summary>资料来源与使用范围</summary><p id="veyraInfo"></p><p>以下仅适用于自行提供的授权数据。腾讯 101 · 社区资料 arammayhem.com/data/（CC BY 4.0）· 装备与分组统计由 czgreat/aramhex-data 提供，已筛选、压缩和重新统计，仅供个人非商业使用。https://github.com/czgreat/aramhex-data · https://creativecommons.org/licenses/by-nc/4.0/</p></details></dialog>
+<dialog id="prefs" aria-labelledby="prefsTitle"><div class="side"><h2 id="prefsTitle">设置</h2><div class="tabs" role="tablist" aria-label="设置分类"><button type="button" role="tab" id="tab-connect" aria-controls="pane-connect" data-tab="connect">连接</button><button type="button" role="tab" id="tab-buddy" aria-controls="pane-buddy" data-tab="buddy">陪玩</button><button type="button" role="tab" id="tab-sound" aria-controls="pane-sound" data-tab="sound">声音</button><button type="button" role="tab" id="tab-record" aria-controls="pane-record" data-tab="record">通话与录制</button><button type="button" role="tab" id="tab-look" aria-controls="pane-look" data-tab="look">外观</button><button type="button" role="tab" id="tab-keys" aria-controls="pane-keys" data-tab="keys">快捷键</button><button type="button" role="tab" id="tab-data" aria-controls="pane-data" data-tab="data">数据</button><button type="button" role="tab" id="tab-about" aria-controls="pane-about" data-tab="about">关于</button></div></div><div class="panes"><p id="lockNote" hidden>通话进行中。灰色选项要挂断后才能改，其余改动从下一次通话生效，音量立即生效。</p><section class="pane" id="pane-connect" role="tabpanel" aria-labelledby="tab-connect" hidden><h3>连接</h3>
+<div class="service"><i class="orb"></i><div><strong>MOSS-Live</strong><p>模思智能的全双工实时语音模型，能边听边说，也能看你共享的画面。</p></div><button type="button" class="ghost" data-link="official">前往官网<svg><use href="#out"/></svg></button></div>
+<div class="block" id="keyBlock"><h4>API Key</h4>
+<div id="keySaved" hidden><span class="dot"></span><span class="what"><strong id="connection"></strong><small id="keySource"></small></span><button type="button" id="keyCheck">重新验证</button><button type="button" id="keyChange">更换</button><button type="button" id="keyForget" class="danger">移除</button></div>
+<form id="keyForm"><div class="secret"><input id="keyInput" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="600" placeholder="粘贴你的 MOSS API Key" aria-label="API Key" aria-describedby="keyResult"><button type="button" id="keyEye" aria-pressed="false" aria-label="显示 Key"><svg><use href="#eye"/></svg></button></div><button class="primary" id="keySave">验证并保存</button><button type="button" class="ghost" id="keyCancel" hidden>取消</button></form>
+<p id="keyResult" role="status"></p>
+<p class="note" id="keyHelp"><span>还没有 Key？在 MOSS 平台登录后即可创建，完整内容只显示一次。</span><button type="button" class="link" data-link="keys">去平台创建<svg><use href="#out"/></svg></button></p></div>
+<div class="set"><span class="what">模型版本<small>稳定版会随官方更新，快照版行为固定。</small></span><select data-bind="model" aria-label="模型版本"><option value="moss-live-1.1">1.1 稳定版</option><option value="moss-live-1.1-2026-12-03">1.1 快照 2026-12-03</option></select></div>
+<div class="block"><h4>MOSS 平台</h4><div class="links"><button type="button" class="link" data-link="playground">在线体验<svg><use href="#out"/></svg></button><button type="button" class="link" data-link="docs">接入文档<svg><use href="#out"/></svg></button><button type="button" class="link" data-link="pricing">价格<svg><use href="#out"/></svg></button><button type="button" class="link" data-link="usage">用量明细<svg><use href="#out"/></svg></button><button type="button" class="link" data-link="github">GitHub<svg><use href="#out"/></svg></button></div></div>
+<p class="note">密钥仅用于向 api.moss.cn 验证和请求服务。分享全屏时请勿显示密钥。</p></section><section class="pane" id="pane-buddy" role="tabpanel" aria-labelledby="tab-buddy" hidden><h3>陪玩</h3>
+<div class="set"><span class="what">怎么称呼它<small>最多 12 个字</small></span><input type="text" data-bind="name" maxlength="12" aria-label="搭子名字"></div>
+<div class="block"><h4 id="l-tone">说话风格</h4><div class="cards" role="radiogroup" aria-labelledby="l-tone" data-bind="tone"><label><input type="radio" name="tone" value="buddy"><strong>开黑搭子</strong><small>放松自然，照顾你的情绪</small></label><label><input type="radio" name="tone" value="coach"><strong>冷静教练</strong><small>先给结论，再说一个理由</small></label><label><input type="radio" name="tone" value="lively"><strong>整活搭子</strong><small>爱接梗，你着急时会收住</small></label><label><input type="radio" name="tone" value="quiet"><strong>安静陪伴</strong><small>问到才开口，一句说完</small></label></div></div>
+<div class="set"><span class="what" id="l-initiative">接话积极度<small>主动时看到明显变化会先搭话。</small></span><div class="seg" role="radiogroup" aria-labelledby="l-initiative" data-bind="initiative"><label><input type="radio" name="initiative" value="cautious">谨慎</label><label><input type="radio" name="initiative" value="normal">自然</label><label><input type="radio" name="initiative" value="eager">主动</label></div></div>
+<div class="set"><span class="what">音色<small id="voiceNow">平台默认音色</small></span><button type="button" id="voicePick" aria-expanded="false" aria-controls="voicePanel">选择音色</button></div>
+<div id="voicePanel" hidden><div class="row"><input id="voiceSearch" type="search" placeholder="按名字或风格筛选" aria-label="筛选音色"><button type="button" class="link" data-link="voices">音色库<svg><use href="#out"/></svg></button></div><p id="voiceState" role="status"></p><div id="voiceList" role="listbox" aria-label="音色"></div></div>
+<div class="block"><h4><label for="extra">补充要求</label></h4><textarea id="extra" data-bind="extra" maxlength="300" rows="3" placeholder="例如：我是新手，解释时少用黑话"></textarea></div>
+<label class="set"><span class="what">录像复盘<small id="reviewHint">仅用于已结束的录像或题卡。识别换牌并比较，重启后关闭。</small></span><input id="autoOffer" type="checkbox" role="switch" data-bind="autoOffer"></label>
+<label class="set"><span class="what">接着上次聊<small>同一次运行里保留最近 40 条对话和本局信息，退出即清除。</small></span><input id="remember" type="checkbox" role="switch" data-bind="remember"></label>
+<div class="set"><span class="what">清空续聊记忆<small>已保存的录像和文字不受影响。</small></span><button type="button" id="forget">清空</button></div></section><section class="pane" id="pane-sound" role="tabpanel" aria-labelledby="tab-sound" hidden><h3>声音</h3>
+<div class="set"><span class="what">麦克风</span><select id="micSelect" aria-label="麦克风"></select></div>
+<div class="set"><span class="what">测试麦克风<small id="micHint">只在本机看音量，不录音也不上传。</small></span><span class="test"><span id="micMeter" aria-hidden="true"></span><button type="button" id="micTest" aria-pressed="false">开始测试</button></span></div>
+<div class="set"><span class="what">扬声器</span><select id="speakerSelect" aria-label="扬声器"></select></div>
+<div class="set"><span class="what">MOSS 音量<small>通话中也能调，不影响录像里的音量。</small></span><span class="range"><input type="range" min="0" max="150" step="5" data-bind="volume" aria-label="MOSS 音量"><output id="volumeOut"></output><button type="button" id="speakerTest">试听</button></span></div>
+<label class="set"><span class="what">回声消除<small>外放时建议开启。</small></span><input type="checkbox" role="switch" data-bind="echo"></label><label class="set"><span class="what">降噪<small>减少键盘和风扇声。</small></span><input type="checkbox" role="switch" data-bind="noise"></label><label class="set"><span class="what">自动增益<small>声音忽大忽小时有帮助。</small></span><input type="checkbox" role="switch" data-bind="gain"></label></section><section class="pane" id="pane-record" role="tabpanel" aria-labelledby="tab-record" hidden><h3>通话与录制</h3>
+<div class="set"><span class="what" id="l-minutes">单次通话上限<small>到时自动挂断并保存。</small></span><div class="seg" role="radiogroup" aria-labelledby="l-minutes" data-bind="minutes"><label><input type="radio" name="minutes" value="1">1 分钟</label><label><input type="radio" name="minutes" value="5">5 分钟</label><label><input type="radio" name="minutes" value="25">25 分钟</label><label><input type="radio" name="minutes" value="60">60 分钟</label></div></div>
+<label class="set"><span class="what">录制画面和双方声音<small>不包含游戏和系统音效。</small></span><input type="checkbox" role="switch" data-bind="capture"></label><label class="set"><span class="what">保存对话文字</span><input type="checkbox" role="switch" data-bind="keepText"></label>
+<div class="block"><h4 id="l-quality">录像画质</h4><div class="cards three" role="radiogroup" aria-labelledby="l-quality" data-bind="quality"><label><input type="radio" name="quality" value="high"><strong>清晰</strong><small data-size="high"></small></label><label><input type="radio" name="quality" value="balanced"><strong>均衡</strong><small data-size="balanced"></small></label><label><input type="radio" name="quality" value="light"><strong>省空间</strong><small data-size="light"></small></label></div></div>
+<div class="set"><span class="what">保存位置<small id="folderPath"></small></span><span class="row"><button type="button" id="folderReset">恢复默认</button><button type="button" id="folderPick">更改</button></span></div></section><section class="pane" id="pane-look" role="tabpanel" aria-labelledby="tab-look" hidden><h3>外观</h3>
+<div class="set"><span class="what" id="l-theme">主题</span><div class="seg" role="radiogroup" aria-labelledby="l-theme" data-bind="theme"><label><input type="radio" name="theme" value="dark">深色</label><label><input type="radio" name="theme" value="light">浅色</label><label><input type="radio" name="theme" value="system">跟随系统</label></div></div>
+<div class="block"><h4 id="l-glow">光球</h4><div class="glows" role="radiogroup" aria-labelledby="l-glow" data-bind="glow"><label><input type="radio" name="glow" value="moss"><i class="orb" data-tint="moss"></i>苔原</label><label><input type="radio" name="glow" value="frost"><i class="orb" data-tint="frost"></i>霜桥</label><label><input type="radio" name="glow" value="hex"><i class="orb" data-tint="hex"></i>海克斯金</label></div></div>
+<div class="set"><span class="what" id="l-captions">对话字号</span><div class="seg" role="radiogroup" aria-labelledby="l-captions" data-bind="captions"><label><input type="radio" name="captions" value="small">小</label><label><input type="radio" name="captions" value="medium">中</label><label><input type="radio" name="captions" value="large">大</label></div></div>
+<label class="set"><span class="what">窗口置顶<small>单屏玩无边框窗口时有用。</small></span><input id="pin" type="checkbox" role="switch" data-bind="pin"></label><label class="set"><span class="what">减少动态效果</span><input type="checkbox" role="switch" data-bind="calm"></label></section><section class="pane" id="pane-keys" role="tabpanel" aria-labelledby="tab-keys" hidden><h3>快捷键</h3>
+<p class="note">游戏在前台时也有效。点一下按键框，再按下新的组合，需要包含 Ctrl 或 Alt。</p>
+<div class="set"><span class="what">暂停通话<small>挂断并保存，保留预览</small></span><span class="keys"><small class="taken" data-taken="keyPause" hidden>被其他程序占用</small><button type="button" class="key" data-key="keyPause"></button></span></div><div class="set"><span class="what">复盘时重新识别<small>启用录像复盘后可用</small></span><span class="keys"><small class="taken" data-taken="keyPick" hidden>被其他程序占用</small><button type="button" class="key" data-key="keyPick"></button></span></div><div class="set"><span class="what">标记当前时刻<small>写入日志，方便回看问题</small></span><span class="keys"><small class="taken" data-taken="keyMark" hidden>被其他程序占用</small><button type="button" class="key" data-key="keyMark"></button></span></div>
+<p id="keyNote" class="note" role="status"></p></section><section class="pane" id="pane-data" role="tabpanel" aria-labelledby="tab-data" hidden><h3>数据</h3>
+<div class="set"><span class="what">运行日志<small id="logInfo"></small></span><span class="row"><button type="button" id="mark">标记此刻</button><button type="button" id="openLog">定位文件</button></span></div>
+<p class="note">日志包含时间、设备状态、查库和错误信息，可能包含英雄及卡名。分享前请先检查。</p>
+<div class="set"><span class="what">恢复默认设置<small>API Key、录像和文字会保留。</small></span><button type="button" id="resetAll" class="danger">恢复默认</button></div></section><section class="pane" id="pane-about" role="tabpanel" aria-labelledby="tab-about" hidden><h3>关于</h3>
+<div class="service"><i class="orb"></i><div><strong>MossBuddy <span id="version"></span></strong><p>独立的看屏通话与赛后复盘工具，使用 MOSS-Live。GPL-3.0-only。</p></div><button type="button" class="ghost" data-link="official">MOSS-Live 官网<svg><use href="#out"/></svg></button></div>
+<p class="note">通话会向 MOSS 平台发送麦克风和所选画面。应用不随附第三方统计库。请仅使用有权分享的素材，不用于实况决策。</p><p class="note">MossBuddy 与 Riot Games、腾讯和 MOSS 平台无隶属关系。Riot Games 未认可本项目，项目观点不代表 Riot Games 或其团队。相关商标归各自权利人所有。</p></section></div><button class="icon" id="prefsClose" data-close aria-label="关闭设置"><svg><use href="#close"/></svg></button></dialog>
+</body></html>

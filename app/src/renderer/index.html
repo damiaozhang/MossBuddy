@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOSS-Live · MossBuddy 0.5 看屏通话</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="index.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="refresh" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-6v6h-6m6 5a8 8 0 0 1-14 4l-2-3m0 6v-6h6"/></symbol>
+      <symbol id="mic" viewBox="0 0 24 24"><path d="M9 9V5a3 3 0 1 1 6 0v6m-6-2v3a3 3 0 0 0 4 2.8M5 11a7 7 0 0 0 12 5m2-5v1m-7 6v4M3 3l18 18"/></symbol>
+      <symbol id="screen" viewBox="0 0 24 24"><path d="M4 4h16v13H4ZM12 17v4m-4 0h8M2 2l20 20"/></symbol>
+      <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 7a6 6 0 0 1 11 3 4.5 4.5 0 0 1 3 7M5 10a4.5 4.5 0 0 0 1 9h13M2 2l20 20"/></symbol>
+      <symbol id="record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="m3 21 1-5L17 3l4 4L8 20Zm12-16 4 4"/></symbol>
+      <symbol id="cards" viewBox="0 0 24 24"><path d="m3 8 8-5 8 5-8 5Zm0 5 8 5 9-5M3 17l8 5 9-5"/></symbol>
+      <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
+      <symbol id="pinIcon" viewBox="0 0 24 24"><path d="M8 3h8l-1 9 3 3v1H6v-1l3-3ZM12 16v6"/></symbol>
+      <symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m5-8v12m4-16v20m4-16v12m5-8v4"/></symbol>
+      <symbol id="focus" viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5M8 20H3v-4M4 12h16"/></symbol>
+      <symbol id="window" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6q-3-3-10-2v15q6-2 10 1 4-3 10-1V4q-7-1-10 2v14"/></symbol>
+      <symbol id="undoIcon" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5m-4-5h11a5 5 0 0 1 0 10h-4"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <div class="brandMark" aria-hidden="true">
+        <svg viewBox="0 0 76 68">
+          <defs><linearGradient id="sound" x1="0" y1="0" x2="1" y2=".45"><stop stop-color="#9df6d7"/><stop offset=".48" stop-color="#69e2dc"/><stop offset="1" stop-color="#bcaafe"/></linearGradient></defs>
+          <path d="M7 37v8M69 29v9" stroke="#8adedf" stroke-width="5"/>
+          <path d="M17 46V22Q17 14 23 20L38 39L53 20Q59 14 59 22V46" stroke="url(#sound)" stroke-width="9"/>
+          <path d="M28 43v9m10-2v8m10-15v9" stroke="url(#sound)" stroke-width="6"/>
+        </svg>
+      </div>
+      <div class="identity">
+        <h1>MOSS<span>-Live</span></h1>
+        <div class="subtitle">海斗陪玩 <b>·</b> <small>LIVE 1.1</small></div>
+      </div>
+      <div id="tools">
+        <div><button id="logs">日志</button><button id="pin" title="窗口置顶" aria-label="窗口置顶" aria-pressed="false"><svg><use href="#pinIcon"/></svg></button></div>
+        <button id="markTime" title="在本次日志标记问题"><span id="elapsed">00:00</span><span id="markCount">标记</span></button>
+      </div>
+    </header>
+    <nav aria-label="模式">
+      <button id="scanTab" aria-pressed="false" hidden><svg><use href="#focus"/></svg>画面识别</button>
+      <button id="practiceTab" aria-pressed="false"><svg><use href="#cards"/></svg>图鉴演练</button>
+      <button id="voiceTab" aria-pressed="false"><svg><use href="#wave"/></svg>看屏通话</button>
+      <span id="mode">本机模拟</span><span id="liveMode" hidden>未连接</span><span id="scanMode" hidden>本机</span>
+    </nav>
+    <div id="localTools">
+      <button id="recordToggle"><svg><use href="#record"/></svg><span id="recordLabel">本地录制</span></button>
+      <button id="showBuild">出装推荐</button>
+      <button id="showNotes">对话整理</button>
+      <button id="openSaved" hidden title="定位上次保存的文件">定位</button>
+    </div>
+    <div id="saveStatus" role="status" hidden></div>
+    <div id="noteStatus" role="status" hidden></div>
+    <div id="scanPage" hidden>
+      <section id="scanner">
+        <div class="line"><h2>海克斯识别</h2><span id="sourceTag">等待画面</span></div>
+        <div id="viewport">
+          <div id="emptyScan">
+            <svg class="art" viewBox="0 0 212 114" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="crystal" x2=".2" y2="1"><stop stop-color="#77efd1" stop-opacity=".33"/><stop offset="1" stop-color="#312b53" stop-opacity=".65"/></linearGradient>
+                <g id="mini"><rect x="-24" y="-35" width="48" height="70" rx="8" fill="url(#crystal)" stroke="currentColor"/>
+                  <path d="M0 -21 12 -14 12 0 0 7 -12 0 -12 -14Z" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M-11 18H11M-6 24H6" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+                </g>
+              </defs>
+              <path d="M5 30V17Q5 10 12 10H30M182 10H200Q207 10 207 17V30M5 84V97Q5 104 12 104H30M182 104H200Q207 104 207 97V84" stroke="#7dd9d1" stroke-width="2" opacity=".55" stroke-linecap="round"/>
+              <g transform="translate(54 60) rotate(-10)" color="#83b9fd"><use href="#mini"/><path d="M2 -15 -6 -5H0L-2 1 6 -9H0Z" fill="currentColor"/></g>
+              <g transform="translate(158 60) rotate(10)" color="#c7affe"><use href="#mini"/><path d="M0 -14 7 -11V-6Q7 -2 0 1Q-7 -2 -7 -6V-11Z" fill="currentColor"/></g>
+              <g transform="translate(106 52) scale(1.14)" color="#86f7d5"><use href="#mini"/><path d="M0 -16 2 -9 9 -7 2 -5 0 2 -2 -5 -9 -7 -2 -9Z" fill="currentColor"/></g>
+            </svg>
+            <strong>识别英雄和三张或四张海克斯</strong>
+            <p>选窗口或整块屏幕后边看边聊，也可以只在本机识别</p>
+            <button id="startTogether"><svg><use href="#wave"/></svg>选画面 · 看屏通话</button>
+          </div>
+          <canvas id="frame" hidden></canvas>
+          <div id="region" hidden></div>
+        </div>
+        <div class="actions" id="getSource">
+          <button id="pickGame"><svg><use href="#window"/></svg>游戏窗口</button>
+          <button id="pickFilm">导入录像</button>
+          <button id="pickWindow">普通窗口</button>
+          <button id="pickFile">导入截图</button>
+          <input hidden type="file" id="imageFile" accept="image/jpeg,image/png,image/webp,image/bmp">
+        </div>
+        <div class="actions" id="sourceActions" hidden>
+          <div id="filmTools" hidden>
+            <button id="earlier" aria-label="上一组">‹</button>
+            <select id="moments" aria-label="选择录像片段"></select>
+            <button id="later" aria-label="下一组">›</button>
+          </div>
+          <button id="talkWindow" hidden>看屏通话</button><button id="fullRegion">重置范围</button><button id="pauseScan">暂停识别</button><button id="endScan">停止</button>
+        </div>
+        <div id="filmMeta"><p id="scanTip" role="status">默认本机识别。确认看屏通话后才共享所选画面。</p>
+          <button id="openSummary" hidden><svg><use href="#book"/></svg>复盘清单</button></div>
+        <progress id="filmProgress" hidden max="1" value="0" aria-label="本机分析进度"></progress>
+      </section>
+      <section id="found">
+        <div class="line"><h2>识别结果</h2><span id="progress">0 / 3</span></div>
+        <div id="selfRow" class="line" hidden>
+          <span id="heroSource">我的英雄</span>
+          <select id="selfHero" aria-label="本次画面使用的英雄"><option value="">自动识别</option></select>
+        </div>
+        <div id="matches">
+          <div><span>左侧</span><b>待识别</b></div>
+          <div><span>中间</span><b>待识别</b></div>
+          <div><span>右侧</span><b>待识别</b></div>
+        </div>
+        <div class="line" id="scanFooter"><button id="open101">腾讯 101 榜单</button><span id="scanData" hidden></span><button id="review" disabled>导入图鉴复盘 →</button></div>
+        <div id="fastPanel" hidden>
+          <div class="line"><h2 id="guideTitle">MOSS-Live · 本地短报</h2><button id="cueMute" aria-pressed="false">静音</button><button id="toggleGuide" aria-pressed="false" disabled>开启讲解</button></div>
+          <p id="fastText" role="status"></p>
+          <div id="guideInfo" hidden>
+            <p id="guideCaption"></p><p id="guideState" role="status"></p>
+          </div>
+          <p id="fastTime"></p>
+        </div>
+        <div id="narration" hidden>
+          <div class="line"><h2>回放讲解</h2>
+            <label id="briefToggle" title="简报只读位置、名称和收益差距，完整理由保留在下方"><input id="briefSpeech" type="checkbox">一句话简报</label>
+            <button id="stopNarration" hidden>关闭播报</button>
+          </div>
+          <p id="why"></p><p id="evidence"></p>
+          <div class="actions" id="speakControls"><button id="localRead">本机播报</button><button id="mossRead">MOSS-Live 播报</button></div>
+          <p id="talkState" role="status"></p>
+        </div>
+      </section>
+    </div>
+    <div id="practicePage">
+    <section class="question">
+      <div class="line"><h2><span id="questionTitle">模拟题卡</span></h2><button id="browse" hidden>海克斯图鉴</button><button id="deal">换一组</button></div>
+      <div id="slots"></div>
+      <p id="detail" hidden></p>
+      <div id="detail101" hidden></div>
+      <div class="actions"><button id="confirm" disabled>请选择一张题卡</button><button id="query">发起查询</button></div>
+    </section>
+    <section id="memory">
+      <div class="line"><h2>本局记忆</h2><button id="hero" title="修改本局英雄"></button><button id="reset">新一局</button></div>
+      <div class="field"><span>本局目标</span><div id="goals"><button>未说明</button><button>求稳</button><button>整活</button></div></div>
+      <div class="field"><span>已选强化</span><strong id="picked"></strong><button id="undo" title="撤销上次选择" aria-label="撤销上次选择" hidden><svg><use href="#undoIcon"/></svg>撤销</button></div>
+      <div class="field"><span>已有装备</span><strong id="items"></strong><button id="item" aria-label="编辑已购买装备"><svg><use href="#edit"/></svg></button></div>
+      <div class="field"><span>本局约定</span><strong id="quote"></strong><button id="flag" aria-label="编辑本局约定"><svg><use href="#edit"/></svg></button></div>
+    </section>
+    <section class="log">
+      <div class="line"><h2><svg><use href="#pulse"/></svg><span id="queryTitle">模拟查询</span></h2><span id="dropped"></span><button id="connection">断开</button></div>
+      <p id="status" role="status">正在载入…</p>
+    </section>
+    </div>
+    <div id="voicePage" hidden>
+      <section id="callPanel">
+        <div class="line"><h2><svg><use href="#wave"/></svg>看屏通话</h2><span id="model">moss-live-1.1</span></div>
+        <div id="callSource" hidden>
+          <div class="line"><b id="shareState"></b><button id="stopShare">停止采集</button></div>
+          <video id="callPreview" muted autoplay playsinline></video>
+          <div class="line" id="boardRow"><p id="boardState"></p><select id="callHero" aria-label="校正英雄" title="校正当前英雄"><option value="">自动识别</option></select></div>
+        </div>
+        <div class="line" id="hexRow"><span id="lookupState">本地海克斯 · 243 张 · 腾讯 101</span><button id="callPick">共享画面</button></div>
+        <label id="autoRow" hidden><input type="checkbox" id="autoTell" checked>三选一或四选一时主动讲位置、牌名和理由</label>
+        <div id="instrument">
+          <div id="clock">00:00</div>
+          <p id="phase" role="status">等待开始</p>
+          <div id="meter" aria-hidden="true"></div>
+        </div>
+        <div id="setup">
+          <div class="line" id="memoryRow"><label><input type="checkbox" id="remember" checked><span id="memoryState">挂断后续聊 · 仅本次运行</span></label><button id="forget" disabled>清空记忆</button></div>
+          <div class="field"><span>通话上限</span><div id="limits"><button data-min="1" aria-pressed="true">1 分钟</button><button data-min="5" aria-pressed="false">5 分钟</button><button data-min="25" aria-pressed="false">25 分钟</button></div></div>
+          <div class="actions"><button id="checkLive">离线自检</button><button id="startLive">开始通话</button></div>
+        </div>
+        <div class="actions" id="inCall" hidden><button id="pauseCall">暂停对话</button><button id="mute">静音</button><button id="cut">停止回答</button><button id="hang">挂断</button></div>
+        <p id="message" role="status"></p>
+      </section>
+      <section id="captions">
+        <div class="line"><h2>通话字幕</h2><button id="hideCaptions" aria-pressed="false" aria-controls="lines" title="清除字幕并暂停显示，适合拍摄">隐藏字幕</button><button id="clearCaptions">清空</button></div>
+        <div id="lines" aria-live="polite"></div>
+      </section>
+      <p class="disclaimer">静音期间仍可共享画面。支持语音查本地海克斯。续聊只在本次运行保留最近 10 条对话和上一组牌，退出即清除。</p>
+    </div>
+    <div class="privacy">
+      <span id="micState"><svg><use href="#mic"/></svg><b>麦克风 关</b></span><span id="videoState"><svg><use href="#screen"/></svg><b>画面 关</b></span>
+      <span id="cloudState"><svg><use href="#cloud"/></svg><b>云端 关</b></span><span id="recordState"><svg><use href="#record"/></svg><b>录制 关</b></span>
+    </div>
+  </main>
+  <dialog id="recordDialog" aria-labelledby="recordHeading">
+    <div class="line"><h2 id="recordHeading">本地录制</h2><button id="cancelRecord">取消</button></div>
+    <p id="recordHint"></p>
+    <div id="recordOptions">
+      <label><input id="captureAudio" type="checkbox" checked>录入助手声音和通话中已开启的麦克风</label>
+      <p>不会额外开麦，不含系统或游戏声音。停止采集、换源或挂断时自动保存。若只录画面，请取消勾选。</p>
+      <p>保存到系统「视频」目录下的 MossBuddy 文件夹，格式为 WebM。文件仅保存在本机。</p>
+    </div>
+    <div class="actions"><button id="beginRecord">开始录制</button></div>
+  </dialog>
+  <dialog id="buildDialog" aria-labelledby="buildHeading">
+    <div class="line"><h2 id="buildHeading">本地出装推荐</h2><button id="closeBuild">关闭</button></div>
+    <p id="buildInfo"></p>
+    <input id="buildSearch" placeholder="搜索英雄名、称号或英文名" aria-label="搜索英雄" autocomplete="off">
+    <select id="buildHero" aria-label="查看英雄出装"></select>
+    <div id="buildResults"></div>
+    <p>按历史样本量推荐常见搭配。三件套不区分购买先后，鞋子单独统计。未读取当前背包。</p>
+  </dialog>
+  <dialog id="notesDialog" aria-labelledby="notesHeading">
+    <div class="line"><h2 id="notesHeading">对话整理</h2><button id="closeNotes">关闭</button></div>
+    <p>开启自动保存后，暂停或挂断时将双方字幕和选牌建议保存到「视频 / MossBuddy」。隐藏字幕仍会保存。清除记录只清空本次预览并停止本次文字保存，已保存的文件保留。</p>
+    <pre id="notesPreview"></pre>
+    <div class="actions"><button id="clearNotes">清除记录</button><button id="saveNotes">导出文字</button></div>
+  </dialog>
+  <dialog id="logDialog" aria-labelledby="logTitle">
+    <h2 id="logTitle">本次运行日志</h2>
+    <p id="logInfo"></p>
+    <p id="logKeys"></p>
+    <p>录屏开始时点一次右上角的时间，遇到问题再点一次。日志会记录标记编号、本地时间、识别到的英雄与卡名、推荐位置、语音状态和耗时。</p>
+    <p>最近 20 次启动的日志保存在本机。日志不含密钥、画面、窗口标题、录音或对话文字，不自动上传。</p>
+    <div class="actions"><button id="closeLogs">关闭</button><button id="showLog">定位本次日志</button></div>
+  </dialog>
+  <dialog id="summary" aria-labelledby="summaryTitle">
+    <div class="line"><h2 id="summaryTitle">复盘清单</h2><button id="closeSummary">返回</button></div>
+    <div id="summaryStats"></div>
+    <div id="summaryFilters" aria-label="筛选分组">
+      <button data-filter-shot="all" aria-pressed="true">全部</button>
+      <button data-filter-shot="last" aria-pressed="false">每轮末组</button>
+      <button data-filter-shot="star" aria-pressed="false">重点</button>
+      <button data-filter-shot="diff" aria-pressed="false">分歧</button>
+    </div>
+    <div id="summaryRows"></div>
+    <p id="summaryNotice" role="status"></p>
+    <div class="actions"><button id="playLast">只听每轮末组</button><button id="saveReport">导出全部 HTML</button></div>
+  </dialog>
+  <dialog id="narrationConsent" aria-labelledby="narrationTitle">
+    <h2 id="narrationTitle">开启 MOSS-Live 回放讲解</h2>
+    <p>仅用于已结束的回放和测试题卡。候选牌稳定后，将本机生成的讲解文字发送给 MOSS 朗读，文字含英雄、强化名称与统计依据。不上传图像，不开麦。</p>
+    <p>从本组起按顺序讲解。每次连接都可能产生费用，最长 1 分钟，播完自动断开。关闭播报或切换页面立即停止。</p>
+    <label id="limitRow">本次最多连接<select id="readLimit"><option value="1">1 次</option><option value="3">3 次</option><option value="5">5 次</option></select></label>
+    <div class="actions"><button id="cancelNarration">取消</button><button id="acceptNarration">确认并开启</button></div>
+  </dialog>
+  <dialog id="sourceDialog" aria-labelledby="sourceTitle">
+    <div class="line"><h2 id="sourceTitle">选择一个窗口</h2><button id="refreshSources">刷新</button><button id="cancelSource">取消</button></div>
+    <div class="actions" id="sourceKind"><button id="chooseWindow" aria-pressed="true">单个窗口</button><button id="chooseScreen" aria-pressed="false">整块屏幕</button></div>
+    <p id="screenNotice" hidden>整屏会包含通知、聊天和切换后的其他窗口。请关闭敏感内容，将助手移至副屏或最小化。</p>
+    <p id="sourceIntro">仅在本机读取所选窗口的画面。请确认你已获得采集许可，避免包含聊天和隐私信息。</p>
+    <p id="gameIntro" hidden>选择 16∶9 无边框窗口，保留底部头像。选窗后先在本机识别，点「开启讲解」才会出声。不开麦，不上传画面。</p>
+    <div id="sourceList"></div>
+    <div id="gameGuide" hidden>
+      <label><input id="useGuide" type="checkbox">MOSS-Live 实时讲解
+        <select id="guideLimit" aria-label="本次最多付费连接数">
+          <option value="1">最多 1 次</option><option value="3">最多 3 次</option>
+          <option value="5">最多 5 次</option><option value="12">最多 12 次</option>
+        </select>
+      </label>
+      <p id="guideNote"></p>
+    </div>
+    <p id="gameWarning" hidden>仅限获准环境或已结束的回放。国服准入未确认，请勿在未授权对局中使用。</p>
+    <label><input id="sourceConsent" type="checkbox"><span id="sourceRights">我已确认有权采集所选窗口</span></label>
+    <label id="replayLabel"><input id="isReplay" type="checkbox">这是已结束的回放或测试题卡，启用复盘和讲解</label>
+    <div class="actions"><button id="beginScan" disabled>开始本机识别</button></div>
+  </dialog>
+  <dialog id="launchHelp" aria-labelledby="launchTitle">
+    <h2 id="launchTitle">如何连接 MOSS-Live</h2>
+    <ol>
+      <li>本次启动未检测到 MOSS 配置。程序会读取本次 Windows 登录保存的凭据，注销后失效。</li>
+      <li>如已在本机配置 MOSS_API_KEY，请退出程序后重新打开 <b>MossBuddy.exe</b>。</li>
+      <li>切到「实时语音」，初次保留 1 分钟。点击「开始通话」，确认后开麦。</li>
+    </ol>
+    <p>此窗口仍是离线模式。自检只验证本机功能，不检查余额、权限或联网状态。</p>
+    <div class="actions"><button id="closeHelp">知道了</button></div>
+  </dialog>
+  <dialog id="consent" aria-labelledby="consentTitle">
+    <h2 id="consentTitle">连接 MOSS-Live 1.1</h2>
+    <p id="consentMedia"></p>
+    <p id="consentHistory"></p>
+    <label id="recordWithCallRow" hidden><input id="recordWithCall" type="checkbox" checked>看屏通话同时录制 · 共享画面、麦克风和助手声音<small>接通即录，暂停、挂断或换源时保存到本机「视频 / MossBuddy」。不含游戏音效。</small></label>
+    <p id="ongoingRecording" hidden>已有本地录制，沿用当前录音设置。</p>
+    <label><input id="keepNotes" type="checkbox" checked>自动保存双方文字到本机「视频 / MossBuddy」</label>
+    <p>可查询 243 张强化和腾讯 101 历史资料。云端会收到卡名索引、查询结果及已识别的英雄和选项。请避免分享含隐私的窗口。</p>
+    <p>本次最多 <b id="minuteCount"></b> 分钟，可能按平台规则计费。静音保持连接。暂停会关闭麦克风并断开，继续时重新连接。</p>
+    <div class="actions"><button id="cancelCall">取消</button><button id="acceptCall">同意并开麦</button></div>
+  </dialog>
+  <dialog id="editor">
+    <form method="dialog">
+      <h2 id="label"></h2><input id="entry" aria-labelledby="label" autocomplete="off">
+      <div class="line"><button type="button" value="clear">清空</button><button type="button" value="cancel">取消</button><button value="save">确认</button></div>
+    </form>
+  </dialog>
+  <dialog id="library" class="sheet" aria-labelledby="bookTitle">
+    <div class="line"><h2 id="bookTitle">海克斯图鉴</h2><span id="count"></span><button id="closeBook">完成</button></div>
+    <div id="bookMode">
+      <button id="allCards" aria-pressed="true">全部图鉴</button>
+      <button id="rank101" aria-pressed="false">腾讯 101 榜单</button>
+    </div>
+    <input type="search" id="search" aria-label="搜索海克斯" placeholder="搜名称、效果、英文名或编号" maxlength="80" autocomplete="off">
+    <div id="filters" class="line">
+      <button data-filter="all">全部</button><button data-filter="silver">白银</button><button data-filter="gold">黄金</button><button data-filter="prismatic">棱彩</button>
+    </div>
+    <div id="sort101" hidden>
+      <span id="rankStamp"></span>
+      <div><button data-order="reliable">可靠收益</button><button data-order="pickRate">登场率</button></div>
+    </div>
+    <div id="results"></div>
+    <details id="sources"><summary>数据来源与版本</summary><p id="sourceInfo"></p>
+      <p id="source101"></p>
+      <p>Data: arammayhem.com/data/ · CC BY 4.0<br>https://creativecommons.org/licenses/by/4.0/</p>
+      <p>按中文名和稀有度精确关联，筛选并分组社区标签。效果来自 CommunityDragon，已整理参数与中文表述。仅供离线演练，动态效果以对应版本卡面为准。</p>
+    </details>
+  </dialog>
+  <dialog id="comparison" class="sheet" aria-labelledby="compareTitle">
+    <div class="line"><h2 id="compareTitle">三张强化对比</h2><button id="closeCompare">完成</button></div>
+    <div id="analysis"></div>
+    <p id="compareCredit"></p>
+  </dialog>
+</body>
+</html>
