@@ -1,3 +1,4 @@
+import {publicLibrary} from '../data/mayhem.mjs'
 import {hasPack,dataFile} from '../data/local.mjs'
 import {redact} from '../privacy.js'
 import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, nativeTheme, powerMonitor, screen, session, shell } from 'electron'
@@ -136,7 +137,7 @@ async function launch() {
     if(!testing)globalShortcut.unregisterAll()
     const from=desk?settings.value:defaults
     for(const name of shortcutNames){
-      shortcuts[name]=name!=='keyPick'||(desk&&hasPack&&from.autoOffer)
+      shortcuts[name]=name!=='keyPick'||(desk&&from.autoOffer)
         ?register(from[name],actions[name]):false
     }
   }
@@ -191,6 +192,7 @@ async function launch() {
   ipcMain.handle('desk:library',e=>{
     if(!desk||!trusted(e))return []
     return [
+      ...(!hasPack?publicLibrary:[]),
       ...library.all.map(({name,effect})=>({name,effect})),
       ...library.roster.map(h=>{
         const kit=snapshot.rosters[h.id]
@@ -221,7 +223,7 @@ async function launch() {
   function applySettings(before=settings.value){
     const now=settings.value
     voice.model=now.model
-    voice.style={...callStyle(now),review:hasPack&&now.autoOffer}
+    voice.style={...callStyle(now),review:hasPack&&now.autoOffer,publicReplay:!hasPack&&now.autoOffer}
     if(!testing&&idle())recordings.directory=now.folder||defaultFolder
     if(nativeTheme.themeSource!==now.theme)nativeTheme.themeSource=now.theme
     if(win.isAlwaysOnTop()!==now.pin)win.setAlwaysOnTop(now.pin)
@@ -239,7 +241,7 @@ async function launch() {
       if(!trusted(e))return null
       // Only the native folder picker may choose a path.
       const {folder:_ignored,...rest}=patch&&typeof patch==='object'?patch as Record<string,unknown>:{}
-      return change(hasPack?rest:{...rest,autoOffer:false})
+      return change(!idle()?{...rest,autoOffer:settings.value.autoOffer}:rest)
     })
     ipcMain.handle('prefs:reset',e=>{
       if(!trusted(e)||!idle())return trusted(e)?prefs():null
@@ -543,7 +545,7 @@ async function launch() {
   ipcMain.handle('voice:diagnose',e=>Boolean(trusted(e) && !voice.busy && diagnostic()))
   ipcMain.handle('voice:command',(e,command:unknown)=>{
     if(!trusted(e)||keyBusy||closing)return 0
-    if(desk&&(!hasPack||!settings.value.autoOffer)&&command&&typeof command==='object'&&'type' in command&&
+    if(desk&&!settings.value.autoOffer&&command&&typeof command==='object'&&'type' in command&&
         ['fast','offer','board'].includes(String(command.type)))return 0
     if(!screenGranted&&command&&typeof command==='object'&&('screen' in command||
       'type' in command&&(command.type==='frame'||command.type==='board'||command.type==='fast')))return 0
@@ -615,7 +617,7 @@ async function launch() {
       return !!document.body.dataset.ready&&document.querySelector('#begin').disabled&&
         !document.querySelector('#callPreview').srcObject&&!document.querySelector('#capture').checked&&
         !document.querySelector('#keepText').checked&&MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')&&
-        (await window.desk.library()).length>0&&await window.voice.diagnose()
+        (await window.desk.library()).some(row=>row.name.startsWith('珠光护手'))&&await window.voice.diagnose()
     })()`,true)
     log.record('EXE自检',{通过:!!ok,看屏工作台:true})
     win.close()

@@ -11,6 +11,14 @@ export function localDial(){
   const send=socket.send.bind(socket)
   socket.send=p=>{
     send(p)
+    const last=socket.sent.at(-1)
+    if(process.argv.includes('--desk-ui')&&last?.action==='conversation.item.create'){
+      const item=last.item as {type:string;call_id:string;output:string}
+      if(item.type==='function_call_output'&&item.call_id==='reference'){
+        assert.match(item.output,/珠光护手.*选取率/)
+        setImmediate(()=>socket.event('conversation.item.created',{item}))
+      }
+    }
     if(!closing&&socket.sent.at(-1)?.action==='session.close'){
       closing=true
       setImmediate(()=>socket.event('session.closed',{usage:{audio_duration_ms:1000}}))
@@ -19,7 +27,10 @@ export function localDial(){
   setTimeout(()=>{
     socket.emit('open')
     socket.event('session_attached',attached)
-    socket.event('session.updated',{error:'',tools:['lookup_hextech'],reply_language:'zh'})
+    const config=socket.sent.find(p=>p.action==='session.update')?.session as {tools?:{name:string}[]}
+    const tools=config?.tools?.map(t=>t.name)??[]
+    if(process.argv.includes('--desk-ui'))assert.deepEqual(tools,['lookup_mayhem'])
+    socket.event('session.updated',{error:'',tools,reply_language:'zh'})
     socket.event('media.configured',{...media,video:{stream:{codec:'vp8',fps:6,max_long_side:960,bitrate_kbps:1000,keyframe_interval_ms:2000}}})
     if((process.argv.includes('--desk-test')||process.argv.includes('--desk-ui'))&&!process.argv.includes('--replay-offers'))setTimeout(()=>{
       if(closing)return
@@ -33,6 +44,10 @@ export function localDial(){
       setTimeout(()=>{
         if(closing)return
         socket.event('input.speech.stopped',{})
+        if(tools.includes('lookup_mayhem')){
+          socket.event('response.function_call_arguments.done',{name:'lookup_mayhem',call_id:'reference',arguments:JSON.stringify({query:'珠光护手'})})
+          return
+        }
         socket.event('response.function_call_arguments.done',{name:'lookup_hextech',call_id:'fast',arguments:JSON.stringify({
           hero:'伊泽瑞尔',current:true,stage:1,names:['虚幻武器','弹跳蜜蜂','亮出你的剑']
         })})

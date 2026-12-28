@@ -52,7 +52,7 @@ export interface Settings {
 export type ShortcutName=typeof shortcutNames[number]
 
 export const defaults:Readonly<Settings>=Object.freeze({
-  model:'moss-live-1.1',voice:'',voiceName:'',name:'小莫',tone:'buddy',extra:'',initiative:'normal',
+  model:'moss-live-1.1',voice:'',voiceName:'',name:'moss',tone:'buddy',extra:'',initiative:'normal',
   autoOffer:false,remember:true,minutes:5,
   mic:'',speaker:'',volume:100,echo:true,noise:true,gain:true,
   capture:false,keepText:false,quality:'high',folder:'',
@@ -98,7 +98,7 @@ const manners:Record<Settings['tone'],string>={
   lively:'你是爱接梗的中文游戏搭子。语气轻快，偶尔开一句玩笑，对方着急或沮丧时立刻收住。',
   quiet:'你是安静的中文游戏搭子。被问到才开口，每次尽量只说一句话。'
 }
-export interface CallStyle {review?:boolean;voice:string;name:string;prompt:string;preset:Settings['initiative']}
+export interface CallStyle {review?:boolean;publicReplay?:boolean;voice:string;name:string;prompt:string;preset:Settings['initiative']}
 export function callStyle(s:Settings):CallStyle{
   const extra=s.extra.trim()
   return {voice:s.voice,name:s.name.trim(),preset:s.initiative,
@@ -107,6 +107,8 @@ export function callStyle(s:Settings):CallStyle{
 
 // The renderer names a destination. Only the main process knows the address.
 export const links={
+  mayhem:'https://arammayhem.com/data/',
+  attribution:'https://creativecommons.org/licenses/by/4.0/',
   official:'https://www.moss.cn/models/moss-live',
   keys:'https://platform.moss.cn/app/api-keys/',
   playground:'https://platform.moss.cn/app/playground?model=moss-live-1.1',

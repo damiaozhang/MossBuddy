@@ -17,6 +17,9 @@
 !/app/package.json
 !/app/package-lock.json
 !/app/tsconfig.json
+!/app/data/
+/app/data/*
+!/app/data/mayhem.json
 !/app/src/
 !/app/scripts/
 !/app/tests/

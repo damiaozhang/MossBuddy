@@ -63,6 +63,7 @@ export function watchOffers(video:HTMLVideoElement,roster:ReplayHero[],active:()
   }
   function identify(now:number,view:View){
     lastPortrait=now
+    if(!roster.length)return
     hud.drawImage(video,view.x,view.y,view.w,view.h,0,0,hud.canvas.width,hud.canvas.height)
     history.observe(now,recognize(hud.canvas))
     hero=history.observe(now)??0
@@ -131,7 +132,7 @@ export function watchOffers(video:HTMLVideoElement,roster:ReplayHero[],active:()
     if(item.sent)return
     if(!busy&&!item.ids&&now>=item.retry)void read(item)
     if(now-lastPortrait>(hero?1800:130))identify(now,next.view)
-    if(!item.ids||now-item.since<85||!hero&&now-item.since<430)return
+    if(!item.ids||now-item.since<85||roster.length>0&&!hero&&now-item.since<430)return
     const key=item.ids.join('/')
     item.sent=true
     if(lastKey===key)return

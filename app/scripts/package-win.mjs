@@ -52,7 +52,8 @@ try{
   copyFiles('node_modules/ws',join(app,'node_modules/ws'),socketFiles)
   // Ship production assets explicitly. Do not traverse out/, recordings,
   // the development profile, tests, or any credential/configuration files.
-  const assets=['core/game-state.mjs','app/data/persona.txt','app/data/recognize.ps1','app/data/replay.py']
+  if(digest('dist/app/data/mayhem.json')!=='438d7709e4b78f135218a2210e71515008d0ef775ad3024762ee7ead34ad4f25')throw Error('Unreviewed dataset')
+  const assets=['app/data/mayhem.json','core/game-state.mjs','app/data/persona.txt','app/data/recognize.ps1','app/data/replay.py']
   // Resolve the static graph of the desktop entry points. Do not ship the old
   // training page, debug tools or dynamically imported test runners.
   const seen=new Set()

@@ -29,7 +29,9 @@ for(const [index,row] of entries.entries()){
   if(buf.length!==Number(size)||batch[offset-1]!==10)throw Error('Truncated Git data')
   const flag=message=>{issues++;console.error('Entry #'+(index+1)+' failed: '+message)}
   const preview=path==='docs/welcome.png'
-  if((!allowed.test(path)&&!preview)||row.split('\t').length!==2||mode!=='100644'||stage!=='0'){
+  const dataset=path==='app/data/mayhem.json'
+  if(dataset&&createHash('sha256').update(buf).digest('hex')!=='438d7709e4b78f135218a2210e71515008d0ef775ad3024762ee7ead34ad4f25')flag('dataset needs license and content review')
+  if((!allowed.test(path)&&!preview&&!dataset)||row.split('\t').length!==2||mode!=='100644'||stage!=='0'){
     flag('unsupported file, permissions or conflict')
     continue
   }

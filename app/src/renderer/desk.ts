@@ -39,7 +39,7 @@ let input:AudioContext|undefined,output:AudioContext|undefined,work:AudioWorklet
 let lastLevel=0,who=false
 let scanVersion=0,scanning:Promise<void>|undefined
 async function checkOffer(manual:boolean,request=0){
-  if(!settings().autoOffer||!packAvailable())return
+  if(!settings().autoOffer)return
   const v=videoSource(),ticket=sourceTicket,call=id
   if(!v||!isSharing()||phase!=='active'||!v.videoWidth)return
   const began=Date.now(),version=++scanVersion
@@ -69,9 +69,9 @@ async function startWatching(){
   const active=()=>token===observer&&settings().autoOffer&&phase==='active'&&id===call&&videoSource()===v&&isSharing()
   if(!v||!active())return
   const heroes=await window.desk.heroes().catch(()=>[])
-  if(!heroes.length)return
+  if(!heroes.length&&packAvailable())return
   if(!active())return
-  set('lookup','自动选牌已开 · 等待出牌')
+  set('lookup','录像复盘 · 等待牌面')
   stopOffers=watchOffers(v,heroes,active,(hero,ids,ms,leaving)=>{
     if(!ids.length&&!leaving)player?.stop(0)
     if(id===call&&phase==='active')void send({type:'offer',id:call,hero,ids,ms,...(leaving?{leaving}:{})})
@@ -357,14 +357,14 @@ window.voice.subscribe(e=>{
         if(!paused&&connected)disconnectSource()
         if(phase==='idle'){
           id=0
-          set('lookup',packAvailable()?'海克斯 · 出装 · 术语':'游戏术语 · 复盘')
+          set('lookup',packAvailable()?'海克斯 · 出装 · 术语':'海克斯 · 装备 · 术语')
         }
         const retry=!connected&&hasSource()
         msg(paused?'已暂停，保留本机预览。继续时将开启新一段通话。':(deviceFailure||e.message||'通话已结束。')+(retry?' 当前仅本机预览。':''),retry||/失败|错误|超时|受限|拒绝|无法|不可用/.test(e.message))
       }else msg(names[phase]+'…')
       refresh()
       break
-    case 'features':config=e.video;set('lookup',e.tools?'复盘 · 可语音查询':'本地资料 · 仅查询');break
+    case 'features':config=e.video;set('lookup',e.tools?'海斗资料 · 可语音查询':'本地资料 · 关键词匹配');break
     case 'shared':
       shared(e.frames)
       if(e.frames&&!sharing){
@@ -432,7 +432,7 @@ onPrefs((view,before)=>{
   if(before.remember&&!now.remember)void send({type:'forget'})
   if(before.autoOffer!==now.autoOffer){
     if(now.autoOffer)void startWatching()
-    else{stopWatching();set('lookup',packAvailable()?'海克斯 · 出装 · 术语':'游戏术语 · 复盘')}
+    else{stopWatching();set('lookup',packAvailable()?'海克斯 · 出装 · 术语':'海克斯 · 装备 · 术语')}
   }
   if(phase==='idle'){
     set('noteState',now.keepText?'':'不保存文字');el('noteState').className=''
@@ -459,7 +459,7 @@ function search(){
     const names=[c.name.split(' · ')[0],...(c.keys??[])].map(x=>x.toLowerCase())
     return names.includes(query)?3:names.some(n=>n.includes(query))?2:(c.name+c.effect).toLowerCase().includes(query)?1:0
   }
-  const data=query?cards.filter(c=>score(c)).sort((a,b)=>score(b)-score(a)):packAvailable()?cards.filter(c=>!c.keys):cards
+  const data=query?cards.filter(c=>score(c)).sort((a,b)=>score(b)-score(a)):packAvailable()?cards.filter(c=>!c.keys):cards.filter(c=>c.name.endsWith(' · 强化'))
   set('matches',data.length?'':'没有匹配的资料，试试英雄全名或关键词。')
   for(const card of data){
     const row=document.createElement('article'),name=document.createElement('strong'),effect=document.createElement('p')
@@ -471,7 +471,7 @@ function search(){
 field('search').oninput=search
 btn('bookBtn').onclick=async()=>{
   if(!cards.length)cards=await window.desk.library()
-  set('veyraInfo',!packAvailable()?'当前使用原创术语。第三方数据未提供或版本不匹配。':cards.some(c=>c.effect.includes('Veyra · '))?'Veyra（lolveyra.cn）个人学习缓存已加载。共同持有样本仅供参考。':'未加载 Veyra 数据，使用本地授权资料。')
+  set('veyraInfo',!packAvailable()?'内置 26.24 历史资料 · 234 张强化、173 位英雄、201 件装备、423 条搭配。选取率只表示热度。':cards.some(c=>c.effect.includes('Veyra · '))?'Veyra（lolveyra.cn）个人学习缓存已加载。共同持有样本仅供参考。':'未加载 Veyra 数据，使用本地授权资料。')
   field('search').value='';search();modal('library').showModal();field('search').focus()
 }
 void loadPrefs().then(()=>{

@@ -92,8 +92,8 @@ export function lock(){
   }
   for(const id of ['keyCheck','keyChange','keyForget','keySave','folderPick','folderReset','resetAll','micTest','speakerTest','forget'])btn(id).disabled=busy||working&&id.startsWith('key')
   field('keyInput').disabled=busy||working
-  field('autoOffer').disabled=busy||!packAvailable()
-  text('reviewHint',packAvailable()?'仅限已结束的录像或自制题卡，重启后关闭。':'仅提供术语。加载有权使用的本地资料包后，才可复盘牌面。')
+  field('autoOffer').disabled=busy
+  text('reviewHint',packAvailable()?'仅限已结束的录像或自制题卡，重启后关闭。':'仅用于已结束的录像。说出英雄名后可结合内置搭配复盘，重启后关闭。')
   const pick=document.querySelector<HTMLButtonElement>('[data-key=keyPick]')!
   pick.disabled=!view.settings.autoOffer
   if(pick.disabled)panel.querySelector<HTMLElement>('[data-taken=keyPick]')!.hidden=true

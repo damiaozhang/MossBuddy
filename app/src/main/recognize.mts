@@ -2,6 +2,8 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import {publicCards} from '../data/mayhem.mjs'
+import {hasPack} from '../data/local.mjs'
 import { library } from '../data/augments.mjs'
 import { selfLabel } from '../data/hero101.mjs'
 import type { ScanResult } from '../shared.js'
@@ -9,9 +11,10 @@ import type { ScanResult } from '../shared.js'
 type Word=[number,string,number,number,number,number]
 const normalized=(s:string)=>s.normalize('NFKC').replace(/\s/g,'').replaceAll('贈','赠').toLowerCase()
 const loose=(s:string)=>normalized(s).replace(/[\p{P}]/gu,'')
-const exact=new Map(library.all.map(a=>[normalized(a.name),a.id]))
+const candidates=hasPack?library.all:publicCards
+const exact=new Map(candidates.map(a=>[normalized(a.name),a.id]))
 const fallback=new Map<string,number|null>()
-for(const a of library.all) {
+for(const a of candidates) {
   const key=loose(a.name)
   fallback.set(key,fallback.has(key)?null:a.id)
 }

@@ -9,6 +9,8 @@ export class SettingsFile {
     let saved:unknown
     try{saved=JSON.parse(readFileSync(file,'utf8'))}catch{}
     this.value=merge(defaults,saved)
+    // Migrate the previous factory name only. Preserve custom names.
+    if(this.value.name==='\u5c0f\u83ab')this.value.name=defaults.name
   }
   update(patch:unknown){return this.store(merge(this.value,patch))}
   reset(){return this.store({...defaults})}

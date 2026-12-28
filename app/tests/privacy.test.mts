@@ -63,7 +63,7 @@ test('Regular calls never advertise selection tools or act on offers',()=>{
   const sent:unknown[]=[]
   const device=new Companion(4,{show(){},dispose(){},send(v){sent.push(v)}},'ask',()=>{},'')
   const config=device.styled({...callStyle(defaults),review:false})
-  assert.ok(!('tools' in config))
+  assert.deepEqual(config.tools.map(t=>t.name),['lookup_mayhem'])
   device.configured({tools:['lookup_hextech']})
   const before=sent.length
   device.receive('input.transcript.done',{text:'选哪个',turn_id:'1'})

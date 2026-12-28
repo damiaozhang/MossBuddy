@@ -146,6 +146,7 @@ export async function deskUiCheck(win:BrowserWindow,fixture:BrowserWindow){
   await click('begin')
   await wait('document.body.dataset.state==="active"&&shareState.textContent.includes("共享中")&&recordState.classList.contains("on")',16000)
   await wait('lines.children.length>=2')
+  await wait('document.querySelector("#lookup").textContent.includes("已收到查询结果")',6500)
   await shot('call',900)
   assert.ok(await js('miniOrb.checkVisibility()&&!orb.checkVisibility()'))
   await size(380,480);await fits('call 380');await shot('call-380')
@@ -175,7 +176,11 @@ export async function deskUiCheck(win:BrowserWindow,fixture:BrowserWindow){
     await js('search.value="EZ";search.dispatchEvent(new Event("input"));true')
     assert.ok(await js('matches.firstChild.textContent.includes("三相之力")'))
   }else{
-    assert.ok(await js('autoOffer.disabled'))
+    assert.ok(await js('!autoOffer.disabled&&matches.children.length===234'))
+    await js('search.value="诺手";search.dispatchEvent(new Event("input"));true')
+    assert.ok(await js('matches.firstChild.textContent.includes("诺克萨斯之手")&&matches.firstChild.textContent.includes("避坑提醒")'))
+    await js('search.value="珠光护手";search.dispatchEvent(new Event("input"));true')
+    assert.ok(await js('matches.firstChild.textContent.includes("选取率")'))
     await js('search.value="让二追三";search.dispatchEvent(new Event("input"));true')
     assert.ok(await js('matches.firstChild.textContent.includes("让二追三")'))
   }

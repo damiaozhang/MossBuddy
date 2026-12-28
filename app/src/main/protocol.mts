@@ -3,6 +3,9 @@ import type {CallHistory} from './memory.mjs'
 import type {CallStyle} from '../settings.js'
 import {Companion} from './companion.mjs'
 import {validBoard} from './hex-tools.mjs'
+import {boardFacts} from '../data/mayhem.mjs'
+import {hasPack} from '../data/local.mjs'
+const validOffer=(hero:unknown,ids:unknown)=>validBoard(hero,ids)||(!hasPack&&hero===0&&Array.isArray(ids)&&!!boardFacts(ids))
 
 type Fields = Record<string,unknown>
 const object = (v:unknown):v is Fields => Boolean(v && typeof v === 'object' && !Array.isArray(v))
@@ -17,9 +20,9 @@ export function validCommand(cmd: unknown):cmd is VoiceCommand {
     cmd.consent===true&&[1,5,25,60].some(n=>cmd.minutes===n)
   if (!positive(cmd.id)) return false
   switch (cmd.type) {
-    case 'offer':return count===5+Number(cmd.leaving===true)&&validBoard(cmd.hero,cmd.ids)&&
+    case 'offer':return count===5+Number(cmd.leaving===true)&&validOffer(cmd.hero,cmd.ids)&&
       (!cmd.leaving||Array.isArray(cmd.ids)&&!cmd.ids.length)&&typeof cmd.ms==='number'&&Number.isSafeInteger(cmd.ms)&&cmd.ms>=0&&cmd.ms<=10000
-    case 'fast': return count===5&&typeof cmd.manual==='boolean'&&validBoard(0,cmd.ids)&&(cmd.manual?cmd.ticket===0:positive(cmd.ticket))
+    case 'fast': return count===5&&typeof cmd.manual==='boolean'&&validOffer(0,cmd.ids)&&(cmd.manual?cmd.ticket===0:positive(cmd.ticket))
     case 'share': return count===3&&mode
     case 'frame': return count===5&&cmd.bytes instanceof Uint8Array&&cmd.bytes.length>=3&&cmd.bytes.length<=524288&&
       typeof cmd.key==='boolean'&&typeof cmd.ms==='number'&&Number.isSafeInteger(cmd.ms)&&cmd.ms>=0&&cmd.ms<=3601000
@@ -204,7 +207,7 @@ export class LiveSession {
       }
       return this.port.send({action:'session.update',session:{
         reply_language:'zh',scenario:{preset:'normal'},
-        persona:{name:style?.name??'小莫',prompt:style?.prompt??'你是陪用户聊游戏的中文语音搭子。语气简洁自然，尊重用户的情绪。'},
+        persona:{name:style?.name??'moss',prompt:style?.prompt??'你是陪用户聊游戏的中文语音搭子。语气简洁自然，尊重用户的情绪。'},
         ...(this.companion?this.companion.styled(style):{instructions:this.generate?
           '你是英雄联盟海克斯讲解员。只回答本次请求，严格遵循给定首选和卡牌效果。先说名称，接着用口语解释一个关键理由。':
           '只朗读应用提供的讲解，不主动对话。'})

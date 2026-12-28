@@ -108,7 +108,7 @@ test('Saved persona, voice and model shape the next call',()=>{
 test('Defaults send no voice request, and an unavailable voice does not end the call',()=>{
   const plain=call({})
   assert.ok(!plain.socket.sent.some(p=>p.action==='change_voice'))
-  assert.ok(plain.update.instructions.includes('小莫')&&plain.update.instructions.includes('不要自行抢话'))
+  assert.ok(plain.update.instructions.includes('moss')&&plain.update.instructions.includes('不要自行抢话'))
   plain.socket.event('error',{})
   assert.ok(!plain.ctl.busy)
   const {ctl,events,socket}=call({voice:'gone'},true)

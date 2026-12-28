@@ -45,7 +45,7 @@
 <div class="section-title"><h1>对话</h1><span id="noteState"></span></div>
 <div id="lines" aria-live="polite"></div>
 <div id="empty"><strong>等待通话</strong><p>接通后可以这样说</p><ul><li>看得到这段回放吗？</li><li>让二追三是什么意思？</li><li>复盘一下刚才那波</li></ul></div>
-<button id="bookBtn"><svg><use href="#book"/></svg><span>本地资料<small id="lookup">游戏术语 · 复盘</small></span><svg><use href="#chevron"/></svg></button>
+<button id="bookBtn"><svg><use href="#book"/></svg><span>本地资料<small id="lookup">海克斯 · 装备 · 术语</small></span><svg><use href="#chevron"/></svg></button>
 </section>
 </main>
 <footer>
@@ -58,7 +58,7 @@
 </div>
 </footer>
 <dialog id="picker"><div class="top"><h2 id="sourceTitle">选择画面</h2><button class="icon" data-close aria-label="取消"><svg><use href="#close"/></svg></button></div><div class="row"><div class="seg buttons"><button id="pickScreen">整个屏幕</button><button id="pickWindow">单个窗口</button></div><button id="refresh" class="quiet">刷新</button></div><p id="sourceHint"></p><div id="sources"></div></dialog>
-<dialog id="library"><div class="top"><h2>本地资料</h2><button class="icon" data-close aria-label="关闭"><svg><use href="#close"/></svg></button></div><input id="search" type="search" placeholder="搜本地术语，例如让二追三、控线" aria-label="搜索本地资料"><div id="matches"></div><details><summary>资料来源与使用范围</summary><p id="veyraInfo"></p><p>以下仅适用于自行提供的授权数据。腾讯 101 · 社区资料 arammayhem.com/data/（CC BY 4.0）· 装备与分组统计由 czgreat/aramhex-data 提供，已筛选、压缩和重新统计，仅供个人非商业使用。https://github.com/czgreat/aramhex-data · https://creativecommons.org/licenses/by-nc/4.0/</p></details></dialog>
+<dialog id="library"><div class="top"><h2>本地资料</h2><button class="icon" data-close aria-label="关闭"><svg><use href="#close"/></svg></button></div><input id="search" type="search" placeholder="搜强化、英雄、装备或术语，例如珠光护手、诺手" aria-label="搜索本地资料"><div id="matches"></div><details><summary>资料来源与使用范围</summary><p id="veyraInfo"></p><p>Data: <button class="text" data-link="mayhem">arammayhem.com</button> · <button class="text" data-link="attribution">CC BY 4.0</button> · 已筛选、精简和翻译标签。样本不覆盖全部服务器，搭配为编辑示例。</p><p>另行提供的腾讯 101、Veyra 等资料须自行取得授权。czgreat/aramhex-data 采用 CC BY-NC 4.0，本程序未附带此数据。</p></details></dialog>
 <dialog id="prefs" aria-labelledby="prefsTitle"><div class="side"><h2 id="prefsTitle">设置</h2><div class="tabs" role="tablist" aria-label="设置分类"><button type="button" role="tab" id="tab-connect" aria-controls="pane-connect" data-tab="connect">连接</button><button type="button" role="tab" id="tab-buddy" aria-controls="pane-buddy" data-tab="buddy">陪玩</button><button type="button" role="tab" id="tab-sound" aria-controls="pane-sound" data-tab="sound">声音</button><button type="button" role="tab" id="tab-record" aria-controls="pane-record" data-tab="record">通话与录制</button><button type="button" role="tab" id="tab-look" aria-controls="pane-look" data-tab="look">外观</button><button type="button" role="tab" id="tab-keys" aria-controls="pane-keys" data-tab="keys">快捷键</button><button type="button" role="tab" id="tab-data" aria-controls="pane-data" data-tab="data">数据</button><button type="button" role="tab" id="tab-about" aria-controls="pane-about" data-tab="about">关于</button></div></div><div class="panes"><p id="lockNote" hidden>通话进行中。灰色选项要挂断后才能改，其余改动从下一次通话生效，音量立即生效。</p><section class="pane" id="pane-connect" role="tabpanel" aria-labelledby="tab-connect" hidden><h3>连接</h3>
 <div class="service"><i class="orb"></i><div><strong>MOSS-Live</strong><p>模思智能的全双工实时语音模型，能边听边说，也能看你共享的画面。</p></div><button type="button" class="ghost" data-link="official">前往官网<svg><use href="#out"/></svg></button></div>
 <div class="block" id="keyBlock"><h4>API Key</h4>
@@ -98,5 +98,5 @@
 <p class="note">日志包含时间、设备状态、查库和错误信息，可能包含英雄及卡名。分享前请先检查。</p>
 <div class="set"><span class="what">恢复默认设置<small>API Key、录像和文字会保留。</small></span><button type="button" id="resetAll" class="danger">恢复默认</button></div></section><section class="pane" id="pane-about" role="tabpanel" aria-labelledby="tab-about" hidden><h3>关于</h3>
 <div class="service"><i class="orb"></i><div><strong>MossBuddy <span id="version"></span></strong><p>独立的看屏通话与赛后复盘工具，使用 MOSS-Live。GPL-3.0-only。</p></div><button type="button" class="ghost" data-link="official">MOSS-Live 官网<svg><use href="#out"/></svg></button></div>
-<p class="note">通话会向 MOSS 平台发送麦克风和所选画面。应用不随附第三方统计库。请仅使用有权分享的素材，不用于实况决策。</p><p class="note">MossBuddy 与 Riot Games、腾讯和 MOSS 平台无隶属关系。Riot Games 未认可本项目，项目观点不代表 Riot Games 或其团队。相关商标归各自权利人所有。</p></section></div><button class="icon" id="prefsClose" data-close aria-label="关闭设置"><svg><use href="#close"/></svg></button></dialog>
+<p class="note">通话会向 MOSS 平台发送麦克风和所选画面。内置 arammayhem.com 署名资料，不含胜率库。请仅使用有权分享的素材，不用于实况决策。</p><p class="note">MossBuddy 与 Riot Games、腾讯和 MOSS 平台无隶属关系。Riot Games 未认可本项目，项目观点不代表 Riot Games 或其团队。相关商标归各自权利人所有。</p></section></div><button class="icon" id="prefsClose" data-close aria-label="关闭设置"><svg><use href="#close"/></svg></button></dialog>
 </body></html>
